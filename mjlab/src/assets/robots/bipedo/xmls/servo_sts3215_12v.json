@@ -1,0 +1,46 @@
+{
+ "fuente": "BAM m1 ajustado con 97 logs publicos del STS3215 12V (T-K-233/bam, release sts3215-12v-bam-data-v1), validacion con kp=8",
+ "bam_m1": {
+  "kt": 2.3421934784512612,
+  "error_gain_ratio": 1.1649859818443133,
+  "R": 5.127128234839276,
+  "armature": 0.02926751881570494,
+  "q_offset": -0.1806418183571793,
+  "max_velocity": 27.258721744174192,
+  "command_delay": 0.006913639177027977,
+  "friction_base": 0.2171200930313976,
+  "friction_viscous": 0.030507240716846254,
+  "model": "m1",
+  "actuator": "sts3215_12v"
+ },
+ "firmware": {
+  "vin": 12.0,
+  "P_coefficient": 32,
+  "error_gain": 0.166,
+  "max_pwm": 0.97
+ },
+ "mujoco": {
+  "kp": 33.92412069330107,
+  "kd": 1.0699693940211323,
+  "armature": 0.02926751881570494,
+  "frictionloss": 0.2171200930313976,
+  "damping": 0.030507240716846254,
+  "saturation_effort": 2.941995,
+  "velocity_limit": 4.717102102102102,
+  "effort_limit": 2.941995,
+  "tau_stall_bam_extrapolado": 5.317427386332442,
+  "command_delay_s": 0.006913639177027977
+ },
+ "validacion_mujoco_mrad": {
+  "bam_referencia_val": 31.8,
+  "bam_referencia_train": 21.7,
+  "mujoco_con_saturacion_hoja_val": 25.9,
+  "mujoco_con_saturacion_hoja_train": 29.0,
+  "mujoco_con_saturacion_bam_val": 31.7,
+  "mujoco_con_saturacion_bam_train": 22.1
+ },
+ "notas": [
+  "kp y kd salen del regimen lineal, que si esta en los datos.",
+  "El par de saturacion no se observa en los logs (pendulo <1 N m): se usa el de la hoja de datos (2.94 N m) y la velocidad en vacio de la hoja (4.72 rad/s). Es conservador: el BAM extrapola 5.32 N m."
+ ]
+}

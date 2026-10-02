@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<!-- Generado por gen_sdf.py. NO editar a mano. -->
+<sdf version="1.11">
+  <world name="bipedo">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics">
+      <!-- bullet-featherstone: el unico motor de Harmonic con restricciones mimic (rotores) -->
+      <engine><filename>gz-physics-bullet-featherstone-plugin</filename></engine>
+    </plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <gravity>0 0 -9.81</gravity>
+    <gui fullscreen="0">
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui><title>3D View</title><property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">docked</property></gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>0.4 0.4 0.4</ambient_light>
+        <background_color>0.8 0.8 0.8</background_color>
+        <camera_pose>0.9 -0.9 0.6 0 0.35 2.36</camera_pose>
+      </plugin>
+      <plugin filename="GzSceneManager" name="Scene Manager">
+        <gz-gui><property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property><property key="height" type="double">5</property>
+          <property key="showTitleBar" type="bool">false</property></gz-gui>
+      </plugin>
+      <plugin filename="InteractiveViewControl" name="Interactive view control">
+        <gz-gui><property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property><property key="height" type="double">5</property>
+          <property key="showTitleBar" type="bool">false</property></gz-gui>
+      </plugin>
+      <plugin filename="CameraTracking" name="Camera Tracking">
+        <gz-gui><property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property><property key="height" type="double">5</property>
+          <property key="showTitleBar" type="bool">false</property></gz-gui>
+      </plugin>
+      <plugin filename="WorldControl" name="World control">
+        <gz-gui><title>World control</title><property type="bool" key="showTitleBar">false</property>
+          <property type="bool" key="resizable">false</property>
+          <property type="double" key="height">72</property><property type="double" key="z">1</property>
+          <property type="string" key="state">floating</property>
+          <anchors target="3D View"><line own="left" target="left"/><line own="bottom" target="bottom"/></anchors></gz-gui>
+        <play_pause>true</play_pause><step>true</step><start_paused>false</start_paused>
+      </plugin>
+      <plugin filename="WorldStats" name="World stats">
+        <gz-gui><title>World stats</title><property type="bool" key="showTitleBar">false</property>
+          <property type="bool" key="resizable">false</property>
+          <property type="double" key="height">110</property><property type="double" key="width">290</property>
+          <property type="double" key="z">1</property><property type="string" key="state">floating</property>
+          <anchors target="3D View"><line own="right" target="right"/><line own="bottom" target="bottom"/></anchors></gz-gui>
+        <sim_time>true</sim_time><real_time>true</real_time><real_time_factor>true</real_time_factor><iterations>true</iterations>
+      </plugin>
+      <plugin filename="Teleop" name="Teleop">
+        <gz-gui><title>Mando (cmd_vel del robot: x adelante)</title>
+          <property type="string" key="state">docked</property></gz-gui>
+        <topic>/bipedo/cmd_vel</topic>
+      </plugin>
+      <plugin filename="ComponentInspector" name="Component inspector">
+        <gz-gui><property type="string" key="state">docked</property></gz-gui>
+      </plugin>
+      <plugin filename="EntityTree" name="Entity tree">
+        <gz-gui><property type="string" key="state">docked</property></gz-gui>
+      </plugin>
+    </gui>
+
+    <light type="directional" name="sol">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="piso">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry>
+          <surface><friction><ode><mu>1</mu><mu2>1</mu2></ode>
+            <bullet><friction>1</friction><friction2>1</friction2></bullet></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry>
+          <material><ambient>0.25 0.35 0.45 1</ambient><diffuse>0.25 0.35 0.45 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <uri>model://bipedo</uri>
+      <plugin filename="BipedoPolicy" name="bipedo::BipedoPolicy">
+        <onnx>/home/leo/unitree_rl_mjlab/logs/rsl_rl/bipedo_velocity/2026-09-29_09-59-41/policy.onnx</onnx>
+        <kp>33.9241207</kp><kd>1.06996939</kd><saturation_effort>2.941995</saturation_effort><velocity_limit>4.7171021</velocity_limit><effort_limit>2.941995</effort_limit><frictionloss>0.217120093</frictionloss><damping>0.0305072407</damping>
+        <escala_accion>0.3</escala_accion>
+        <periodo_marcha>0.5</periodo_marcha>
+        <periodo_politica>0.02</periodo_politica>
+        <retardo>0.005</retardo>
+        <reductora>100</reductora>
+        <topic_cmd>/bipedo/cmd_vel</topic_cmd>
+        <topic_estado>/bipedo/estado</topic_estado>
+      </plugin>
+    </include>
+  </world>
+</sdf>

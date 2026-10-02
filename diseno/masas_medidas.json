@@ -1,0 +1,42 @@
+{
+ "_instrucciones": "Pesa cada pieza en una balanza (gramos) y reemplaza null por el valor. Las piezas de pierna son UNA pieza (la de una pierna). Luego corre: python gen_mjcf.py ../../overlay/src/assets/robots/bipedo/xmls",
+ "_estimado_por_el_modelo_g": {
+  "Torso_v2": 156.5,
+  "Cajon_bateria": 21.5,
+  "Electronica_Bateria": 350.0,
+  "Electronica_IMU": 3.0,
+  "Electronica_Pi5": 62.0,
+  "Electronica_Convertidor": 35.0,
+  "Electronica_URT2": 20.0,
+  "Soporte_cadera": 11.6,
+  "Joint_cadera": 13.4,
+  "Muslo": 26.6,
+  "Pantorrilla_v2": 24.5,
+  "Union_tobillo": 11.6,
+  "Pie": 37.8,
+  "Tacones_TPU": 4.6,
+  "STS3215": 55.0
+ },
+ "Torso_v2": null,
+ "Cajon_bateria": null,
+ "Soporte_cadera": null,
+ "Joint_cadera": null,
+ "Muslo": null,
+ "Pantorrilla_v2": null,
+ "Union_tobillo": null,
+ "Pie": null,
+ "Tacones_TPU": null,
+ "STS3215": null,
+ "Electronica_Bateria": null,
+ "Electronica_Pi5": null,
+ "Electronica_Convertidor": null,
+ "Electronica_URT2": null,
+ "Electronica_IMU": null,
+ "_notas": {
+  "Pie": "solo el cuerpo de PLA, sin tacones",
+  "Tacones_TPU": "los 4 tacones de un pie juntos",
+  "STS3215": "un servo completo con su disco (sin cable)",
+  "Electronica_Pi5": "Raspberry Pi 5 con su ventilador",
+  "Electronica_Bateria": "bateria de 12 V con sus cables"
+ }
+}

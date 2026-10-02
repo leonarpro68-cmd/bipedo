@@ -1,0 +1,161 @@
+{
+ "residuo_ejes_grados": {
+  "hip_pitch": 0.0,
+  "hip_roll": 0.0,
+  "hip_yaw": 1.2074182697257333e-06,
+  "knee": 0.0,
+  "ankle_roll": 1.2074182697257333e-06,
+  "ankle_pitch": 8.537736462515939e-07
+ },
+ "pose_inventor_grados": {
+  "hip_pitch": -7.607442721758761,
+  "hip_roll": -0.721497376473316,
+  "hip_yaw": 3.1645187505286096,
+  "knee": -0.0,
+  "ankle_roll": -0.0,
+  "ankle_pitch": -0.0
+ },
+ "normal_suela_cero": [
+  -1.742969445142807e-08,
+  -1.5382904760607326e-08,
+  0.9999999999999998
+ ],
+ "masas_g": {
+  "torso": 747.9807791974539,
+  "left_hip_pitch_link": 66.60908085454787,
+  "left_hip_roll_link": 23.39712576743427,
+  "left_hip_yaw_link": 126.56744080131412,
+  "left_knee_link": 79.5423133729316,
+  "left_ankle_roll_link": 66.63981461581002,
+  "left_ankle_pitch_link": 47.37999023346789,
+  "right_hip_pitch_link": 66.60908085454787,
+  "right_hip_roll_link": 23.39712576743427,
+  "right_hip_yaw_link": 126.56744080131412,
+  "right_knee_link": 79.5423133729316,
+  "right_ankle_roll_link": 66.63981461581002,
+  "right_ankle_pitch_link": 47.37999023346789
+ },
+ "escala_medidas": {
+  "Torso_v2": 1.0,
+  "Cajon_bateria": 1.0,
+  "Soporte_cadera": 1.0,
+  "Joint_cadera": 1.0,
+  "Muslo": 1.0,
+  "Pantorrilla_v2": 1.0,
+  "Union_tobillo": 1.0,
+  "Pie": 1.0,
+  "Tacones_TPU": 1.0
+ },
+ "servo": {
+  "fuente": "BAM m1 ajustado con 97 logs publicos del STS3215 12V (T-K-233/bam, release sts3215-12v-bam-data-v1), validacion con kp=8",
+  "bam_m1": {
+   "kt": 2.3421934784512612,
+   "error_gain_ratio": 1.1649859818443133,
+   "R": 5.127128234839276,
+   "armature": 0.02926751881570494,
+   "q_offset": -0.1806418183571793,
+   "max_velocity": 27.258721744174192,
+   "command_delay": 0.006913639177027977,
+   "friction_base": 0.2171200930313976,
+   "friction_viscous": 0.030507240716846254,
+   "model": "m1",
+   "actuator": "sts3215_12v"
+  },
+  "firmware": {
+   "vin": 12.0,
+   "P_coefficient": 32,
+   "error_gain": 0.166,
+   "max_pwm": 0.97
+  },
+  "mujoco": {
+   "kp": 33.92412069330107,
+   "kd": 1.0699693940211323,
+   "armature": 0.02926751881570494,
+   "frictionloss": 0.2171200930313976,
+   "damping": 0.030507240716846254,
+   "saturation_effort": 2.941995,
+   "velocity_limit": 4.717102102102102,
+   "effort_limit": 2.941995,
+   "tau_stall_bam_extrapolado": 5.317427386332442,
+   "command_delay_s": 0.006913639177027977
+  },
+  "validacion_mujoco_mrad": {
+   "bam_referencia_val": 31.8,
+   "bam_referencia_train": 21.7,
+   "mujoco_con_saturacion_hoja_val": 25.9,
+   "mujoco_con_saturacion_hoja_train": 29.0,
+   "mujoco_con_saturacion_bam_val": 31.7,
+   "mujoco_con_saturacion_bam_train": 22.1
+  },
+  "notas": [
+   "kp y kd salen del regimen lineal, que si esta en los datos.",
+   "El par de saturacion no se observa en los logs (pendulo <1 N m): se usa el de la hoja de datos (2.94 N m) y la velocidad en vacio de la hoja (4.72 rad/s). Es conservador: el BAM extrapola 5.32 N m."
+  ]
+ },
+ "componentes_g": {
+  "Torso_v2": {
+   "masa_g_total_en_media_pierna_o_torso": 156.4536151202522,
+   "n": 1
+  },
+  "Cajon_bateria": {
+   "masa_g_total_en_media_pierna_o_torso": 21.52716407720173,
+   "n": 1
+  },
+  "STS3215_cuerpo": {
+   "masa_g_total_en_media_pierna_o_torso": 350.00000000007134,
+   "n": 21
+  },
+  "Electronica_Bateria": {
+   "masa_g_total_en_media_pierna_o_torso": 350.0,
+   "n": 1
+  },
+  "Electronica_IMU": {
+   "masa_g_total_en_media_pierna_o_torso": 3.0,
+   "n": 1
+  },
+  "Electronica_Pi5": {
+   "masa_g_total_en_media_pierna_o_torso": 62.0,
+   "n": 1
+  },
+  "Electronica_Convertidor": {
+   "masa_g_total_en_media_pierna_o_torso": 35.0,
+   "n": 1
+  },
+  "Electronica_URT2": {
+   "masa_g_total_en_media_pierna_o_torso": 20.0,
+   "n": 1
+  },
+  "STS3215_rotor": {
+   "masa_g_total_en_media_pierna_o_torso": 30.000000000007155,
+   "n": 24
+  },
+  "Soporte_cadera": {
+   "masa_g_total_en_media_pierna_o_torso": 11.609080854494296,
+   "n": 1
+  },
+  "Joint_cadera": {
+   "masa_g_total_en_media_pierna_o_torso": 13.39712576742826,
+   "n": 1
+  },
+  "Muslo": {
+   "masa_g_total_en_media_pierna_o_torso": 26.567440801301444,
+   "n": 1
+  },
+  "Pantorrilla_v2": {
+   "masa_g_total_en_media_pierna_o_torso": 24.542313372927026,
+   "n": 1
+  },
+  "Union_tobillo": {
+   "masa_g_total_en_media_pierna_o_torso": 11.639814615808456,
+   "n": 1
+  },
+  "Pie": {
+   "masa_g_total_en_media_pierna_o_torso": 37.829928430058835,
+   "n": 1
+  },
+  "Tacones_TPU": {
+   "masa_g_total_en_media_pierna_o_torso": 4.550061803408937,
+   "n": 1
+  }
+ }
+}

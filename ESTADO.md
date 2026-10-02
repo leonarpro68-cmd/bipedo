@@ -1,0 +1,322 @@
+# Estado del bípedo — para continuar
+
+**Última actualización:** 2026-10-02
+**Máquina:** Ubuntu 24.04.4 · RTX 4060 Laptop (8 GiB) · driver 595.71.05 / CUDA 13.2
+
+---
+
+## 00. ACTUALIZACIÓN 2026-10-02: simulación en Gazebo (sim2sim)
+
+Hecho en `~/bipedo/bipedo_gazebo/` (ver su `LEEME.md`). `./simular.sh` abre Gazebo Harmonic
+(el de ROS Jazzy, 8.11) con `policy.onnx` corriendo en un plugin de gz-sim. **No se tocó
+nada del modelo, del servo ni de las recompensas**: el SDF se genera desde `bipedo.xml`.
+
+- La armadura (0.029) es imprescindible: sin ella la política se cae hasta en MuJoCo.
+  En Gazebo se modela con rotores `mimic` (N=100), así que hace falta **bullet-featherstone**.
+- Camina sin caerse en todos los comandos, pero sigue peor que en MuJoCo
+  (adelante 0.35: 49 % frente a 88 %). Descartados como causa el paso de 1 ms, la
+  fricción `tanh` y el deslizamiento de los pies.
+
+---
+
+## 0. ACTUALIZACIÓN 2026-09-29 (mañana): camino 1 APLICADO, falta reentrenar
+
+Leo eligió el **camino 1** (frente del modelo = −x). Hecho y verificado:
+
+| Archivo | Cambio | Backup |
+|---|---|---|
+| `xmls/bipedo.xml` | regenerado con el `gen_mjcf.py` corregido (solo cambian 8 ejes: roll, rodilla y tobillos; mallas idénticas) | `xmls_backup_pie_invertido/` |
+| `bipedo_constants.py` | `hip_pitch` −0.30 → **+0.30** | `.bak_pre_frente_menos_x` |
+| `env_cfgs.py` | `lin_vel_x` (−0.2, 0.35) → **(−0.35, 0.2)** en rango, curriculum (etapa 0: (−0.2, 0.1)) y play | `.bak_pre_frente_menos_x` |
+| `jugar_mando.py` | `FRENTE = −1`: avance y lateral negados (mirando a −x, la izquierda es −y) | `.bak_pre_frente_menos_x` |
+
+- Hubo que `pip install fast_simplification`: sin él `gen_mjcf.py` no decima las mallas
+  (44 MB en vez de 9.5 MB) y solo avisa con "decimacion fallo".
+- Verificado: home +0.30 se sostiene a 0.35°, z=0.2646; empujones ±0.3 m/s OK; la
+  suela va de −79 a +49 mm (punta en −x); la rodilla flexionada lleva el pie a +x.
+- Prueba de 3 iteraciones con 64 entornos: carga y entrena sin errores.
+- **Ojo, lados:** `left_*` está en +y. Con el frente en −x, la izquierda del robot es
+  −y, así que en el modelo la pierna `left` queda físicamente a la DERECHA del robot.
+  Para simular da igual (el robot es simétrico), pero para `deploy/` hay que
+  mapear los IDs de servo con cuidado.
+- **`std` aplicado** (Leo aprobó): `track_linear_velocity` 0.15, `track_angular_velocity`
+  0.25, en `env_cfgs.py` (mismo backup `.bak_pre_frente_menos_x`).
+- **Reentrenamiento lanzado** 2026-09-29 09:59, 4096 entornos, ETA ~2 h 25 min:
+  `logs/rsl_rl/bipedo_velocity/2026-09-29_09-59-41`. Los resultados de la corrida vieja
+  (`2026-09-28_21-00-21`) NO son comparables en `track_*` porque cambió el `std`;
+  comparar con velocidad real/pedida y |wz| como en la sección 5.
+- **Medido en `model_5200.pt`** con `~/unitree_rl_mjlab/medir_politica.py` (64 entornos,
+  2 s de arranque + 8 s de medida, comando fijo, 0 caídas en todo):
+
+  | Comando | Sigue (vieja → nueva) | \|wz\| (vieja → nueva) |
+  |---|---|---|
+  | adelante 0.35 | 67.6 % → **88.2 %** | 0.128 → **0.099** |
+  | adelante 0.20 | – → 92.9 % | – → 0.065 |
+  | atrás 0.20 | 48.1 % → **79.7 %** | 0.040 → 0.078 |
+  | lateral 0.15 | – → 67.3 % | – → 0.064 |
+  | giro 0.80 | – → 98.6 % | – |
+
+  La vieja se midió con otro script (no se guardó): comparación orientativa.
+- **Entrenamiento TERMINADO** 12:29 (2 h 29 min, 6000 it., 0 caídas). `model_6000.pt`
+  medido igual: adelante 0.35 → 86.9 % (|wz| 0.100), adelante 0.20 → 90.5 %,
+  atrás 0.20 → 81.5 % (|wz| 0.080), lateral 0.15 → 63.9 %, giro 0.8 → 99.6 %.
+  Prácticamente igual que en 5200: la política ya estaba convergida.
+
+---
+
+## 1. Resumen en una frase
+
+La instalación, el entrenamiento y el pilotaje con mando funcionan. **Pero el modelo
+MuJoCo no corresponde al robot físico**: los pies están montados 180° al revés. La
+política entrenada sirve para simular, **no para subirla al hardware**.
+
+---
+
+## 2. Lo que está instalado y funcionando
+
+| Componente | Versión |
+|---|---|
+| conda | Miniconda 26.7.1 en `~/miniconda3`, env `unitree_rl_mjlab` (Python 3.11.16) |
+| repo | `~/unitree_rl_mjlab`, commit `1425b15f` |
+| mjlab | 1.2.0 |
+| mujoco | 3.5.0 (fijado) |
+| mujoco-warp | 3.5.0 |
+| warp-lang | 1.12.0 (fijado) |
+| torch | 2.14.0+cu130 (GPU OK) |
+| rsl-rl-lib | 5.0.1 |
+| scipy | 1.17.1 |
+
+### Trampas del entorno (repetir en cualquier reinstalación)
+
+1. **`PYTHONPATH` contaminado** con ROS Jazzy (py3.12) y los workspaces `~/Armcar`,
+   `~/turtlebot3_ws`, `~/manip_ws` (py3.10). Rompe el env de Python 3.11.
+   → `unset PYTHONPATH` antes de activar conda. Los scripts ya lo hacen.
+2. **mjlab 1.2.0 no declara `scipy`** pero lo importa
+   (`mjlab/terrains/heightfield_terrains.py`). Antes venía con trimesh 4.x; con
+   trimesh 5.x ya no. → `pip install scipy` a mano.
+3. **conda 26.x exige aceptar los ToS de Anaconda.** No aceptarlos: crear el env con
+   `-c conda-forge --override-channels`.
+4. Las libs de apt del LEEME (`libyaml-cpp-dev`, `libboost-all-dev`, `libeigen3-dev`,
+   `libspdlog-dev`, `libfmt-dev`) **solo** las usa `deploy/robots/*/CMakeLists.txt`
+   (C++ del robot real). No hacen falta para simular ni entrenar. **Siguen sin
+   instalar** (sudo pide contraseña).
+
+---
+
+## 3. Entrenamiento hecho
+
+Corrida completa: `logs/rsl_rl/bipedo_velocity/2026-09-28_21-00-21/`
+
+- 6000/6001 iteraciones en **2 h 32 min**, 4096 entornos, 1.49 s/iteración
+- 61 checkpoints + `policy.onnx` (47 entradas → 12 acciones), sin NaN
+- `fell_over` = 0.0000 · episodios completos de 1000 pasos
+- `track_linear_velocity` 0.9126 · `track_angular_velocity` 0.8938
+
+### Rendimiento medido en esta GPU
+
+| Entornos | s/iteración | Pico VRAM |
+|---|---|---|
+| 512 | 0.55 | 478 MiB |
+| 4096 | 1.50 | 2338 MiB / 8188 (29 %) |
+
+**4096 entra de sobra**, aunque el LEEME recomienda 2048 para GPUs de 8 GB.
+
+---
+
+## 4. Scripts creados (en `~/unitree_rl_mjlab/`)
+
+| Script | Qué hace |
+|---|---|
+| `entrenar_bipedo.sh [num_envs]` | Entrena con nohup (4096 por defecto) + tensorboard en :6006 |
+| `ver_bipedo.sh <ckpt\|ultimo> [native\|viser]` | Visor. `ultimo` = checkpoint más alto de la corrida más reciente |
+| `mando_ps5.py` | Lector del DualSense por evdev (sin sudo) |
+| `probar_mando.py` | Comprueba los sticks sin abrir la simulación |
+| `jugar_mando.py <ckpt\|ultimo>` | Pilota el robot con el mando + lectura en vivo comando vs real |
+
+### Detalles del mando (DualSense, `/dev/input/event21`)
+
+- Funciona sin sudo: udev lo etiqueta como joystick (`70-uaccess.rules`).
+- **Su `ABS_Y` CRECE hacia arriba**, al contrario de la convención habitual de evdev.
+  Ya está corregido en `mando_ps5.py` (la propiedad `avance` **no** niega el eje).
+- Flags por si conectas otro mando: `--invertir-avance`, `--invertir-lateral`,
+  `--invertir-giro`.
+- `jugar_mando.py` fija el yaw inicial a 0 (al entrenar es aleatorio ±180°, y por eso
+  el robot parecía caminar hacia cualquier lado). Con `--yaw-libre` se deja aleatorio.
+- **Sin verificar**: si los ejes `lateral` y `giro` están bien orientados. Comprobar
+  con `probar_mando.py`.
+
+---
+
+## 5. EL PROBLEMA PRINCIPAL: el modelo no corresponde al robot
+
+### Medido con regla en el robot real
+
+- Desde el eje del perno del tobillo: **70 mm a la punta, 41 mm al talón**.
+- Cadera a mano: **~75° hacia atrás, ~50° hacia adelante**.
+
+### Lo que dice el modelo actual
+
+- La suela va de **−70 mm a +41 mm** desde el tobillo → la punta (70 mm) está en **−x**.
+- Pero las convenciones de las articulaciones ponen el avance en **+x**.
+- **Conclusión: los pies están 180° al revés respecto a la pierna.** El robot entrena
+  empujando con 41 mm de talón en vez de 70 mm de punta.
+
+### Consecuencias medidas (con la política entrenada)
+
+| | Adelante (+x) | Atrás (−x) |
+|---|---|---|
+| Velocidad real / pedida | 0.237 / 0.350 (67.6 %) | 0.096 / 0.200 (48.1 %) |
+| Bamboleo \|wz\| medio | **0.128 rad/s** | 0.040 rad/s |
+
+Avanzando **se bambolea 3.2× más**: está caminando de talón. (Estos números los
+confirmó Leo con la lectura en vivo del mando, coinciden con la medición de 64
+entornos a ±0.002 m/s.)
+
+### Hipótesis descartadas (medidas, no opinadas)
+
+| Hipótesis | Resultado |
+|---|---|
+| El COM adelantado por los motores de cadera | Mover el COM atrás **empeora** el avance, monótonamente. En 45 mm de recorrido solo cambia un 7 % |
+| Falta de par en los servos | 4 servos saturan (knee y ankle_pitch, 2.942 N·m), pero **subir el par 2.5× solo da +3.8 %** |
+| Intercambiar las piernas izq/der | No sirve: es una reflexión en `y`, no toca la asimetría adelante-atrás |
+
+### Causa secundaria: recompensa mal escalada
+
+`track_linear_velocity` usa `exp(−error²/std²)` con **`std = 0.5 m/s`** en un robot que
+va a 0.35 m/s. Con un error de 0.113 m/s **ya cobra el 95 % del máximo**, así que no
+tiene incentivo para apretar. Lo mismo en el giro (`std = 0.707` con bamboleo 0.128 →
+cobra el 96.8 %).
+
+**Propuesta (no aplicada, requiere permiso):**
+```python
+cfg.rewards["track_linear_velocity"].params["std"] = 0.15   # era 0.50
+cfg.rewards["track_angular_velocity"].params["std"] = 0.25  # era 0.71
+```
+Multiplica el gradiente por ~7. Riesgo: un `std` estrecho puede volverlo nervioso.
+
+---
+
+## 6. El bug del generador: encontrado y corregido a medias
+
+### Bug confirmado y ARREGLADO
+
+`gen_mjcf.py`, función `snap()`: calculaba el signo del eje real del servo respecto al
+idealizado **y lo descartaba**. Además reportaba el residuo con `abs()`, ocultando la
+inversión (por eso `reporte_modelo.json` decía "residuo < 0.0001°" con la mitad de los
+ejes al revés).
+
+```python
+# ANTES
+e = np.array(AXIS[j], float); s = np.sign(a @ e); return e, ...
+# AHORA
+e = np.array(AXIS[j], float); s = np.sign(a @ e)
+return s * e, ...
+```
+Más `AXIS_REAL[j] = e` en el bucle de `ORIG`, y `axis="{fmt(AXIS_REAL[j])}"` al escribir
+la articulación.
+
+**Con este fix el modelo es internamente coherente por primera vez**: las tres anclas
+(punta del pie, flexión de rodilla, rango de cadera) coinciden en que el frente es
+**−x**. El modelo original NO tenía esa coherencia.
+
+Verificado tras regenerar: nq=19, 12 articulaciones, 1.56826 kg, `left` en +y,
+`right` en −y, pose `cero` a 0.08°, y la agachada equivalente
+**`hip_pitch=+0.30, knee=+0.60, ankle_pitch=−0.30`** se sostiene a **0.35°, z=0.2646**.
+
+### Lo que NO se consiguió
+
+Llevar el frente a **+x** (que es lo que asumen la tarea `Bipedo-Flat`, el LEEME y
+`deploy/`). Se intentó de tres formas y ninguna cuadra:
+
+1. Rotar `W` 180° + invertir `LADO`/`s_inv` → pie y cadera OK, **rodilla mal**
+2. Rotar `W` sin invertir `LADO` → pie y rodilla OK, **cadera y lados mal**
+3. Rotar `W` + negar también la referencia `AXIS` → sin efecto, los signos se cancelan
+
+**Razón técnica:** `snap()` recalcula el signo comparando contra una referencia fija en
+el marco. Al rotar el marco, la referencia absorbe el giro y lo cancela. Arreglarlo bien
+exige **separar el eje real del eje de referencia** dentro del generador.
+
+---
+
+## 7. Estado de los archivos AHORA MISMO
+
+| Archivo | Estado |
+|---|---|
+| `~/unitree_rl_mjlab/src/assets/robots/bipedo/xmls/` | **ORIGINAL** (funcionando, pie invertido) |
+| `.../xmls_backup_pie_invertido/` | copia idéntica del original |
+| `~/bipedo_mjlab/herramientas/modelo/gen_mjcf.py` | **con el fix de `snap`** |
+| `.../gen_mjcf.py.bak` | original sin el fix |
+| `.../cinematica.py`, `.../cero.py` | originales (con `.bak`) |
+| `bipedo_constants.py` | **sin tocar** (sigue con `hip_pitch = −0.30`) |
+
+**Ojo:** si regeneras el modelo con el `gen_mjcf.py` actual, la pose home de
+`bipedo_constants.py` deja de valer (se desploma a 61.96°). Hay que cambiar
+`hip_pitch` de `−0.30` a `+0.30` **a la vez**.
+
+### Para volver atrás del todo
+```bash
+cd ~/unitree_rl_mjlab/src/assets/robots/bipedo && rm -rf xmls && cp -r xmls_backup_pie_invertido xmls
+cp ~/bipedo_mjlab/herramientas/modelo/gen_mjcf.py.bak ~/bipedo_mjlab/herramientas/modelo/gen_mjcf.py
+```
+
+---
+
+## 8. Decisión pendiente para retomar
+
+**Camino 1 (recomendado): aceptar que el frente del modelo es −x.**
+- Regenerar con el `gen_mjcf.py` actual
+- Cambiar `hip_pitch` a `+0.30` en `bipedo_constants.py`
+- Invertir el rango de `lin_vel_x` en `env_cfgs.py` a `(−0.35, +0.20)`
+- Anotar la excepción respecto al LEEME y a `deploy/`
+- Reentrenar (~2 h 32 min)
+
+**Camino 2: reescribir `snap()`** para separar eje real de eje de referencia, y rotar el
+marco limpiamente dejando el frente en +x. Más elegante, toca el generador a fondo.
+
+En ambos casos, aplicar de paso el cambio de `std` de la sección 5 y reentrenar una sola
+vez.
+
+---
+
+## 9. Comandos
+
+```bash
+cd ~/unitree_rl_mjlab
+unset PYTHONPATH && conda activate unitree_rl_mjlab
+
+# entrenar
+./entrenar_bipedo.sh                 # 4096 entornos, log en logs/entrenamiento_bipedo.log
+tail -f logs/entrenamiento_bipedo.log
+# tensorboard: http://localhost:6006
+
+# ver el modelo quieto
+python -m mujoco.viewer --mjcf=src/assets/robots/bipedo/xmls/scene_bipedo.xml
+
+# ver la política
+./ver_bipedo.sh ultimo
+./ver_bipedo.sh ultimo viser          # en el navegador, :8080
+
+# pilotar con el mando
+python probar_mando.py                # comprobar sticks
+python jugar_mando.py ultimo          # pilotar
+
+# regenerar el modelo (OJO: requiere cambiar hip_pitch a +0.30 a la vez)
+cd ~/bipedo_mjlab/herramientas/modelo
+python gen_mjcf.py ~/unitree_rl_mjlab/src/assets/robots/bipedo/xmls
+
+# prueba de pie
+cd ~/unitree_rl_mjlab
+python ~/bipedo_mjlab/herramientas/modelo/test_pie.py src/assets/robots/bipedo/xmls/scene_bipedo.xml
+```
+
+---
+
+## 10. Reglas de trabajo acordadas
+
+- **No modificar sin preguntar**: `bipedo.xml`, `servo_sts3215_12v.json`,
+  `bipedo_constants.py` (kp, kd, armadura, fricción, masas, rangos) ni las recompensas
+  de `env_cfgs.py`.
+- **No usar `sudo`** sin decir antes el comando exacto.
+- Todo dentro del env conda `unitree_rl_mjlab` con Python 3.11.
+- Verificar cada paso antes de seguir; si algo falla, diagnosticar la causa real antes
+  de cambiar nada.

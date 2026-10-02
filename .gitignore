@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+gazebo/plugin/build/
+*.pt
+logs/

@@ -65,20 +65,20 @@
       <site name="imu" pos="-0.0035 0 0.0406" size="0.006"/>
       <body name="left_hip_pitch_link" pos="5e-05 0.02674 0">
         <inertial pos="-0.000113911 0.0364382 0.0106333" mass="0.066609" fullinertia="2.32056e-05 1.78306e-05 1.70438e-05 -2.57108e-08 -3.70084e-08 -2.01515e-06"/>
-        <joint name="left_hip_pitch_joint" class="sts3215" axis="0 1 0" range="-1.3090 0.8727"/>
+        <joint name="left_hip_pitch_joint" class="sts3215" axis="0 1 0" range="-1.0390 0.8730"/>
         <geom class="visual" mesh="left_hip_pitch_link" material="pla"/>
         <body name="left_hip_roll_link" pos="0 0.0392648 -0.00179553">
           <inertial pos="-0.000598468 8.61691e-09 -0.018155" mass="0.023397" fullinertia="1.14037e-05 1.83005e-05 8.79505e-06 3.86413e-10 2.83419e-07 2.98560e-09"/>
-          <joint name="left_hip_roll_joint" class="sts3215" axis="-1 0 0" range="-0.4887 0.6632"/>
+          <joint name="left_hip_roll_joint" class="sts3215" axis="-1 0 0" range="-0.4887 0.1410"/>
           <geom class="visual" mesh="left_hip_roll_link" material="pla"/>
           <body name="left_hip_yaw_link" pos="-0.000446445 8.10679e-10 0">
             <inertial pos="1.67079e-05 -0.00785991 -0.0779885" mass="0.12657" fullinertia="1.21850e-04 1.06057e-04 3.28950e-05 2.42308e-07 -2.74314e-07 1.42284e-05"/>
-            <joint name="left_hip_yaw_joint" class="sts3215" axis="0 0 1" range="-0.6632 0.6632"/>
+            <joint name="left_hip_yaw_joint" class="sts3215" axis="0 0 1" range="-0.4650 0.6632"/>
             <geom class="visual" mesh="left_hip_yaw_link" material="black"/>
             <geom name="left_thigh_collision" class="leg_left" type="box" pos="0.0037 -0.002365 -0.0809" size="0.0178 0.031935 0.0483"/>
             <body name="left_knee_link" pos="-0.000199999 0 -0.12">
               <inertial pos="0.027728 -0.00550881 -0.0556606" mass="0.079542" fullinertia="6.90755e-05 8.15668e-05 3.10994e-05 2.38332e-07 2.59691e-05 -5.86029e-07"/>
-              <joint name="left_knee_joint" class="sts3215" axis="0 -1 0" range="-0.0873 1.7453"/>
+              <joint name="left_knee_joint" class="sts3215" axis="0 -1 0" range="-0.0873 1.5660"/>
               <geom class="visual" mesh="left_knee_link" material="pla"/>
               <geom name="left_shank_collision" class="leg_left" type="box" pos="0.02345 -0.000349999 -0.0422093" size="0.03345 0.02936 0.0521907"/>
               <body name="left_ankle_roll_link" pos="0 -0.00595 -0.0852">
@@ -88,7 +88,7 @@
                 <geom name="left_ankle_collision" class="leg_left" type="box" pos="-0.0012 0.0038 -0.0095" size="0.016 0.0223 0.023"/>
                 <body name="left_ankle_pitch_link" pos="-0.0033 0 -0.0208">
                   <inertial pos="-0.00937139 -0.000910058 -0.0291891" mass="0.04738" fullinertia="2.88003e-05 6.23122e-05 6.40013e-05 1.18033e-07 -4.42082e-06 5.97915e-07"/>
-                  <joint name="left_ankle_pitch_joint" class="sts3215" axis="0 -1 0" range="-0.9599 0.9599"/>
+                  <joint name="left_ankle_pitch_joint" class="sts3215" axis="0 -1 0" range="-0.9599 0.7650"/>
                   <geom class="visual" mesh="left_ankle_pitch_link" material="pla"/>
                   <geom name="left_foot_collision" class="foot_left" type="box" pos="-0.0144905 -0.000549998 -0.04505" size="0.0554905 0.0249953 0.0015"/>
                   <geom name="left_foot_upper_collision" class="leg_left" type="box" pos="-0.015 -0.000549998 -0.01605" size="0.064 0.0289891 0.026"/>
@@ -101,20 +101,20 @@
       </body>
       <body name="right_hip_pitch_link" pos="5e-05 -0.02674 0">
         <inertial pos="-0.000113911 -0.0364382 0.0106333" mass="0.066609" fullinertia="2.32056e-05 1.78306e-05 1.70438e-05 2.57108e-08 -3.70084e-08 2.01515e-06"/>
-        <joint name="right_hip_pitch_joint" class="sts3215" axis="0 1 0" range="-1.3090 0.8727"/>
+        <joint name="right_hip_pitch_joint" class="sts3215" axis="0 1 0" range="-1.0390 0.8730"/>
         <geom class="visual" mesh="right_hip_pitch_link" material="pla"/>
         <body name="right_hip_roll_link" pos="0 -0.0392648 -0.00179553">
           <inertial pos="-0.000598468 -8.61691e-09 -0.018155" mass="0.023397" fullinertia="1.14037e-05 1.83005e-05 8.79505e-06 -3.86413e-10 2.83419e-07 -2.98560e-09"/>
-          <joint name="right_hip_roll_joint" class="sts3215" axis="-1 0 0" range="-0.6632 0.4887"/>
+          <joint name="right_hip_roll_joint" class="sts3215" axis="-1 0 0" range="-0.1410 0.4887"/>
           <geom class="visual" mesh="right_hip_roll_link" material="pla"/>
           <body name="right_hip_yaw_link" pos="-0.000446445 -8.10679e-10 0">
             <inertial pos="1.67079e-05 0.00785991 -0.0779885" mass="0.12657" fullinertia="1.21850e-04 1.06057e-04 3.28950e-05 -2.42308e-07 -2.74314e-07 -1.42284e-05"/>
-            <joint name="right_hip_yaw_joint" class="sts3215" axis="0 0 1" range="-0.6632 0.6632"/>
+            <joint name="right_hip_yaw_joint" class="sts3215" axis="0 0 1" range="-0.6632 0.4650"/>
             <geom class="visual" mesh="right_hip_yaw_link" material="black"/>
             <geom name="right_thigh_collision" class="leg_right" type="box" pos="0.0037 0.002365 -0.0809" size="0.0178 0.031935 0.0483"/>
             <body name="right_knee_link" pos="-0.000199999 0 -0.12">
               <inertial pos="0.027728 0.00550881 -0.0556606" mass="0.079542" fullinertia="6.90755e-05 8.15668e-05 3.10994e-05 -2.38332e-07 2.59691e-05 5.86029e-07"/>
-              <joint name="right_knee_joint" class="sts3215" axis="0 -1 0" range="-0.0873 1.7453"/>
+              <joint name="right_knee_joint" class="sts3215" axis="0 -1 0" range="-0.0873 1.5660"/>
               <geom class="visual" mesh="right_knee_link" material="pla"/>
               <geom name="right_shank_collision" class="leg_right" type="box" pos="0.02345 0.000349999 -0.0422093" size="0.03345 0.02936 0.0521907"/>
               <body name="right_ankle_roll_link" pos="0 0.00595 -0.0852">
@@ -124,7 +124,7 @@
                 <geom name="right_ankle_collision" class="leg_right" type="box" pos="-0.0012 -0.0038 -0.0095" size="0.016 0.0223 0.023"/>
                 <body name="right_ankle_pitch_link" pos="-0.0033 0 -0.0208">
                   <inertial pos="-0.00937139 0.000910058 -0.0291891" mass="0.04738" fullinertia="2.88003e-05 6.23122e-05 6.40013e-05 -1.18033e-07 -4.42082e-06 -5.97915e-07"/>
-                  <joint name="right_ankle_pitch_joint" class="sts3215" axis="0 -1 0" range="-0.9599 0.9599"/>
+                  <joint name="right_ankle_pitch_joint" class="sts3215" axis="0 -1 0" range="-0.9599 0.7650"/>
                   <geom class="visual" mesh="right_ankle_pitch_link" material="pla"/>
                   <geom name="right_foot_collision" class="foot_right" type="box" pos="-0.0144905 0.000549998 -0.04505" size="0.0554905 0.0249953 0.0015"/>
                   <geom name="right_foot_upper_collision" class="leg_right" type="box" pos="-0.015 0.000549998 -0.01605" size="0.064 0.0289891 0.026"/>

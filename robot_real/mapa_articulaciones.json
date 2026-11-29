@@ -17,7 +17,8 @@
   "tope_pasos: medido a mano en la pierna derecha, margen 20, espejo en la izquierda; escrito en dir. 9-12 el 20261128_232818.",
   "20261128_234922: nombres corregidos (frente del modelo = -x, left_* = pierna derecha) y signos medidos a mano con medir_signos.py. rad_modelo = signo * (pasos - 2048) * 2*pi/4096.",
   "20261128_235558: nombres corregidos (frente del modelo = -x, left_* = pierna derecha) y signos medidos a mano con medir_signos.py. rad_modelo = signo * (pasos - 2048) * 2*pi/4096.",
-  "tope_pasos: medido a mano en la pierna derecha, margen 20, espejo en la izquierda; escrito en dir. 9-12 el 20261128_235820."
+  "tope_pasos: medido a mano en la pierna derecha, margen 20, espejo en la izquierda; escrito en dir. 9-12 el 20261128_235820.",
+  "20261129_012035: ID 8 (right_hip_roll, cadera roll izq.) recalibrado a 2048 con la pierna sostenida recta; antes leia 1962 (cero 7.6 grados hacia adentro). Topes sin cambios. IDs 1-6: P_Coefficient 16 -> 32."
  ],
  "servos": {
   "1": {

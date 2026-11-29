@@ -1,0 +1,36 @@
+{
+ "descripcion": "Postura totalmente erguida = posicion inicial del bipedo",
+ "fecha": "2026-11-28T17:31:57",
+ "puerto": "COM6",
+ "baudios": 1000000,
+ "unidades": "pasos 0-4095 (4096 = 360 grados)",
+ "lecturas_antes_de_calibrar": {
+  "1": 3110,
+  "2": 1819,
+  "3": 1317,
+  "4": 2160,
+  "5": 1294,
+  "6": 2768,
+  "7": 2988,
+  "8": 396,
+  "9": 419,
+  "10": 53,
+  "11": 352,
+  "12": 3805
+ },
+ "posicion_inicial": {
+  "1": 2048,
+  "2": 2048,
+  "3": 2048,
+  "4": 2048,
+  "5": 2048,
+  "6": 2048,
+  "7": 2048,
+  "8": 2048,
+  "9": 2048,
+  "10": 2048,
+  "11": 2048,
+  "12": 2048
+ },
+ "calibracion": "28 nov. 2026: cada servo calibrado con 128 en dir. 40 para que esta postura lea 2048. Copias previas en backups_servos/*_antes_calibrar_centro_*.json"
+}

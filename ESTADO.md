@@ -1,7 +1,79 @@
 # Estado del bípedo — para continuar
 
-**Última actualización:** 2026-11-28 (robot real; ver sección 000)
+**Última actualización:** 2026-11-29 (política definitiva y programa a bordo; ver sección 0000)
 **Máquina:** Ubuntu 24.04.4 · RTX 4060 Laptop (8 GiB) · driver 595.71.05 / CUDA 13.2
+
+---
+
+## 0000. ACTUALIZACIÓN 2026-11-29: política definitiva + Raspberry Pi funcionando
+
+**Dónde quedamos:** listo para la **primera prueba en el suelo con soporte**. Todo lo
+anterior funciona con el robot colgado y con el mando.
+
+### Política definitiva (entrenada con los topes reales)
+
+- `bipedo.xml`: cada articulación limitada a la intersección modelo ∩ topes reales de
+  `mapa_articulaciones.json` (aprobado por Leo). Antes, `model_6000` de septiembre metía la
+  cadera roll hacia adentro hasta 0.18 rad, y el tope real es 0.141.
+  Backup del XML: `~/unitree_rl_mjlab/.../xmls/bipedo.xml.bak_pre_topes_reales`.
+- Corrida `logs/rsl_rl/bipedo_velocity/2026-11-29_00-34-06`, 6000 it., 2 h 36 min.
+  `politica/policy.onnx` es esta corrida.
+- Medida con `medir_politica.py` y `medir_rangos.py` (64 entornos, 0 caídas, 0 % fuera de topes):
+
+  | Comando | Septiembre | **Nueva** |
+  |---|---|---|
+  | adelante 0.35 | 86.9 % | **88.7 %** |
+  | adelante 0.20 | 90.5 % | **94.1 %** |
+  | atrás 0.20 | 81.5 % | **84.4 %** |
+  | lateral 0.15 | 63.9 % | **76.7 %** |
+  | giro 0.8 | 99.6 % | **102.6 %** |
+
+### Programa a bordo: `robot_real/a_bordo/` (ver su `LEEME.md`)
+
+- La Pi es **`pituca`** (la del Armcar, Ubuntu 24.04, `ssh pituca`, con llave). Programa en
+  `~/chaskibot` con su propio venv (`--without-pip --system-site-packages`, porque falta
+  `python3-venv` y no se usó sudo). Armcar no se tocó.
+- `chaskibot.py`: IMU + 12 servos + política a 50 Hz. Estados APAGADO → POSE → CAMINAR.
+  Paradas automáticas: inclinación > 45°, error o servo mudo, IMU congelada, batería baja,
+  mando desconectado, Ctrl+C, SIGTERM o SIGHUP.
+- Validado en el PC con `probar_en_mujoco.py` (el mismo controlador contra MuJoCo, con pasos
+  enteros, signos, topes e IMU girada): camina igual que en mjlab.
+- Hardware: placa de servos en `/dev/ttyACM0` (el primer cable USB era solo de carga).
+  SYNC_READ OK, 4 ms para los 12. IMU en I2C 0x19/0x69, 400 Hz.
+
+### Calibraciones hechas en el robot
+
+- **IMU:** `ejes_imu = {"x": "-y", "y": "+x", "z": "+z"}` (chip con z arriba y +y hacia adelante).
+- **Mando** (por cable, `calibrar_mando.py`): ABS_Y, ABS_X y ABS_RX, todos con signo −1. En la
+  Pi, arriba = mínimo, al revés que en el PC. Usuario `leonar` añadido al grupo `input`.
+- **Servos (EEPROM, con permiso de Leo; copias en `robot_real/backups_servos/`):**
+  - IDs 1-6: P_Coefficient **16 → 32**, igual que los 7-12 y el modelo. Venían configurados
+    como un brazo LeRobot. El resto de la configuración es idéntica entre los dos grupos.
+  - ID 8 (cadera roll izq.): centro recalibrado. Con la pierna recta leía 1962, así que el cero
+    estaba 7.6° hacia adentro y se veía la pierna ladeada. Ahora marca 2048.
+  - Las dos cosas persisten tras reiniciar la fuente.
+
+### Pruebas con el robot colgado (registros en `robot_real/a_bordo/registros/`, fuera de git)
+
+- Pose inicial: error ≤ 0.3° en las 12 articulaciones. Leo confirmó a la vista que la pose es correcta.
+- Marcha con la política nueva y el mando, 33 s: comandos al 50 % en todo su rango, ciclo
+  máx. 21 ms, error de seguimiento 1-3°, sin recortes. El botón O para al instante.
+- **A vigilar:** el tobillo roll izquierdo (ID 11, `right_ankle_roll`) tiene el mayor error en
+  las tres pruebas (5-7° frente a 1-3°). Si se repite en el suelo, revisar a mano si tiene juego
+  o roce.
+- Colgado, el torso marca ~3.7° de inclinación. Hay que comprobar de pie si es la postura al
+  colgar o si la IMU está montada torcida. Si es la IMU, añadir una corrección de montaje.
+
+### Siguiente sesión
+
+1. **Suelo con soporte** (arnés o cuerda floja que no cargue peso). En la Pi:
+   `cd ~/chaskibot/robot_real/a_bordo && ../../venv/bin/python chaskibot.py`
+   - X (pose) → R1 sin tocar sticks (debe quedarse de pie) → cruceta abajo (25 %) → avanzar
+     poco a poco. O ante cualquier caída.
+2. Revisar la inclinación de la IMU con el robot de pie.
+3. Analizar los registros (`analizar_registro.py`) frente a la simulación.
+4. Pendiente de software: la prioridad de tiempo real (SCHED_FIFO) necesita root. Hasta ahora
+   no hubo atrasos.
 
 ---
 

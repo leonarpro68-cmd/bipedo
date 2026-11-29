@@ -1,7 +1,61 @@
 # Estado del bípedo — para continuar
 
-**Última actualización:** 2026-10-02
+**Última actualización:** 2026-11-28 (robot real; ver sección 000)
 **Máquina:** Ubuntu 24.04.4 · RTX 4060 Laptop (8 GiB) · driver 595.71.05 / CUDA 13.2
+
+---
+
+## 000. ACTUALIZACIÓN 2026-11-28: robot real (servos, mapeo y signos)
+
+Hecho en Windows con el bus de servos real; todo está en **`robot_real/`** (scripts,
+`mapa_articulaciones.json`, `NOTAS_servos_ST3215.md`). Meta: robot caminando en la feria
+del **2026-12-10**.
+
+**Hardware:** 12 STS3215 de 12 V en un bus (URT-2 por USB, 1 Mbps). IDs 1-6 pierna DERECHA,
+7-12 IZQUIERDA, de cadera a pie: hip_pitch, hip_roll, hip_yaw, knee, ankle_roll, ankle_pitch.
+Todos calibrados: **2048 = postura erguida** (= pose cero del modelo). IMU: YBX-BMI088 por I2C.
+
+**Servo HS:** uno de los 12 es la versión HS (más rápida, menos par). Estaba en el tobillo
+pitch derecho; se cambió de sitio con el de la cadera yaw derecha. Ahora **HS = ID 3**
+(cadera yaw der., casi sin carga) y el ID 6 es estándar. **No hace falta modelarlo ni reentrenar.**
+El ID 3 tiene límite de par 500; los demás, 1000.
+
+**Mapeo modelo ↔ IDs (corregido y medido).** Referencia: `mjlab/.../xmls/bipedo.xml` de este
+repo (frente = −x). El `bipedo.xml` de `bipedo_mjlab_color.zip` está desactualizado (ejes de
+rodilla, tobillo y roll invertidos): no usarlo.
+
+- IDs 1-6 (pierna derecha) = `left_*_joint`; IDs 7-12 (izquierda) = `right_*_joint`.
+- `rad_modelo = signo * (pasos - 2048) * 2*pi/4096`, con el `signo` de `mapa_articulaciones.json`:
+
+| | hip_pitch | hip_roll | hip_yaw | knee | ankle_roll | ankle_pitch |
+|---|---|---|---|---|---|---|
+| der. (IDs 1-6) | −1 | −1 | +1 | −1 | −1 | −1 |
+| izq. (IDs 7-12) | +1 | −1 | +1 | +1 | −1 | +1 |
+
+  Coherente: pitch/rodilla opuestos entre piernas, roll/yaw iguales. Pose inicial de la
+  política en pasos (der | izq): cadera 1852 | 2244, rodilla 1657 | 2439, tobillo 2244 | 1852.
+- Topes de las rodillas cerrados en el lado equivocado: ID 4 = 1027-2125, ID 10 = 1971-3069.
+
+**Rango físico vs modelo (topes en EEPROM):**
+
+| Articulación | Modelo | Robot | Riesgo |
+|---|---|---|---|
+| **hip_roll hacia dentro** | 0.66 rad (38°) | **~0.14 rad (8°)** | **ALTO** |
+| hip_pitch hacia atrás | 1.31 rad | 1.04 rad | bajo |
+| hip_yaw punta hacia fuera | 0.66 rad | 0.47 rad | bajo |
+| ankle_pitch punta abajo | 0.96 rad | 0.77 rad | bajo |
+| knee flexión | 1.75 rad | 1.57 rad | bajo |
+
+**Pendiente, por orden:**
+1. **Medir en sim cuánto hip_roll hacia dentro usa la política** (`mjlab/medir_politica.py`).
+   Si pasa de ~0.12 rad, limitar `left_hip_roll_joint` a (−0.4887, 0.14) y `right_hip_roll_joint`
+   a (−0.14, 0.4887) en `bipedo.xml` y reentrenar.
+2. Programa a bordo en la Raspberry Pi 5: IMU (BMI088, I2C) + servos + `policy.onnx` a 50 Hz,
+   usando `mapa_articulaciones.json` para nombres, signos y topes.
+3. Pruebas: colgado → con soporte → libre.
+
+**Mando (Windows):** en `robot_real/mando_ps5.py` el tobillo pitch va en la cruceta izq/der
+porque los gatillos R2/L2 leen +1.0 fijo en Windows. En Ubuntu (`/dev/input`) puede ser distinto.
 
 ---
 

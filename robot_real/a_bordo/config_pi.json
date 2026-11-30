@@ -7,6 +7,7 @@
     "z": "+z"
   },
   "imu_calibrada": true,
+  "imu_gravedad_nivelada": [-0.0021, -0.0200, -0.9998],
   "velocidad_max": {
     "adelante": 0.35,
     "atras": 0.2,

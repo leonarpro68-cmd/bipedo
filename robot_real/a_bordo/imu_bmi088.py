@@ -36,6 +36,22 @@ def matriz_ejes(ejes: dict[str, str]) -> np.ndarray:
     return M
 
 
+def matriz_montaje(g_nivelado) -> np.ndarray:
+    """Giro minimo R tal que R @ g_nivelado = (0, 0, -1).
+
+    g_nivelado es la gravedad (marco del modelo, ya con ejes_imu) medida con el torso
+    nivelado. Corrige que el chip no este pegado perfectamente paralelo al torso.
+    """
+    a = np.asarray(g_nivelado, float)
+    a = a / np.linalg.norm(a)
+    b = np.array([0.0, 0.0, -1.0])
+    v, c = np.cross(a, b), float(a @ b)
+    if c < 0.9:  # mas de ~25 grados: no es un error de montaje, es un dato mal medido
+        raise ValueError(f"imu_gravedad_nivelada demasiado inclinada: {g_nivelado}")
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + vx + vx @ vx / (1.0 + c)
+
+
 class FiltroGravedad:
     """Estima la gravedad proyectada en el marco del torso."""
 
@@ -119,8 +135,10 @@ class BMI088:
 class IMU:
     """Lee el BMI088 en un hilo a ~400 Hz, pasa al marco del modelo y filtra la gravedad."""
 
-    def __init__(self, ejes: dict[str, str], bus_i2c: int = 1, hz: float = 400.0):
+    def __init__(self, ejes: dict[str, str], bus_i2c: int = 1, hz: float = 400.0, g_nivelado=None):
         self.M = matriz_ejes(ejes)
+        if g_nivelado is not None:
+            self.M = matriz_montaje(g_nivelado) @ self.M
         self.sensor = BMI088(bus_i2c)
         self.filtro = FiltroGravedad()
         self.sesgo = np.zeros(3)

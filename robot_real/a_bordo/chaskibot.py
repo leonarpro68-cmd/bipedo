@@ -365,7 +365,7 @@ def main() -> int:
     print(f"Politica: {a.politica}")
 
     from imu_bmi088 import IMU
-    imu = IMU(cfg["ejes_imu"], cfg.get("i2c_bus", 1))
+    imu = IMU(cfg["ejes_imu"], cfg.get("i2c_bus", 1), g_nivelado=cfg.get("imu_gravedad_nivelada"))
     if a.probar_imu:
         imu.arrancar()
         probar_imu(imu)

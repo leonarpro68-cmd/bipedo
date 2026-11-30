@@ -150,6 +150,10 @@ def bipedo_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["body_ang_vel"].params["asset_cfg"].body_names = ("torso",)
   cfg.rewards["foot_clearance"].params["asset_cfg"].site_names = FOOT_SITES
   cfg.rewards["foot_clearance"].params["target_height"] = 0.035
+  # 2026-11-30 (aprobado por Leo): el robot real arrastraba los pies (levante 6-19 mm en sim).
+  # Antes: foot_clearance -1.0 y foot_slip -0.25 (defaults). Backup: env_cfgs.py.bak_pre_levante_pie
+  cfg.rewards["foot_clearance"].weight = -3.0
+  cfg.rewards["foot_slip"].weight = -1.0
   cfg.rewards["foot_slip"].params["asset_cfg"].site_names = FOOT_SITES
   cfg.rewards["foot_gait"].params["period"] = GAIT_PERIOD
   cfg.rewards["self_collisions"] = RewardTermCfg(

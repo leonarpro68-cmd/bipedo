@@ -1,7 +1,39 @@
 # Estado del bípedo — para continuar
 
-**Última actualización:** 2026-11-29 (política definitiva y programa a bordo; ver sección 0000)
+**Última actualización:** 2026-11-30 (primera prueba en el suelo; ver sección 00000)
 **Máquina:** Ubuntu 24.04.4 · RTX 4060 Laptop (8 GiB) · driver 595.71.05 / CUDA 13.2
+
+---
+
+## 00000. ACTUALIZACIÓN 2026-11-30: primera prueba en el suelo — arrastra los pies
+
+**Dónde quedamos:** reentrenando para que la política levante más el pie
+(`logs/rsl_rl/bipedo_velocity/2026-11-30_18-34-32`, termina ~21:05). Falta medirla en sim
+(levante del pie, seguimiento, topes) y, si mejora, copiarla a `politica/` y a la Pi.
+
+### Rearme del robot
+- Leo desarmó el robot para ajustar piezas sueltas. Con la pierna izquierda recta, ID 8 leía 1746
+  e ID 9 2768 (EEPROM intacta: se habían movido los acoples). Se recalibró el centro de los dos
+  (`calibrar_centro_st3215.py`, copias en `robot_real/backups_servos/servo_id{8,9}_*_20261130_*`).
+- Comprobado colgado con `--solo-pose`: error ≤ 0.3° en las 12. En el banco, marcha igual o mejor
+  que el 29 (error 0.5-2.2°; ID 11 bajó de 5.3° a 3.0°).
+- **Lección:** después de cualquier desarme, `--probar-bus` con las piernas rectas antes de pulsar X.
+
+### Prueba en el suelo (con arnés; registros `marcha_20261130_1750*`, `_1817*`, `_1819*`)
+- No se cae ni salta ninguna parada, pero **arrastra los pies** y se tuerce (yaw 0.9-1.2 rad/s rms
+  contra 0.06 en sim). En goma pasa lo mismo, así que no es solo el porcelanato.
+- Causa principal: la política del 29 levanta muy poco el pie **incluso en sim** (6-8 mm a
+  0.12 m/s, 12-19 mm a 0.35 m/s; la recompensa apunta a 35 mm).
+- Pierna izquierda: rodilla (ID 10) y tobillo roll (ID 11) cumplen el 67 % y el 52 % de lo pedido
+  con carga. A mano se sienten iguales y su EEPROM es idéntica a la de los IDs 4 y 5; esa pierna
+  carga más porque el robot se ladea ~1.8° a su izquierda.
+- **IMU montada 1.1° torcida** (alabeo). Corregido: `imu_gravedad_nivelada` en `config_pi.json`
+  + `matriz_montaje()` en `imu_bmi088.py`. Verificado con `probar_en_mujoco.py --montaje ... --corregir`.
+- La placa de servos se desconectó sola dos veces: asegurar el cable USB.
+
+### Reentrenamiento (aprobado por Leo)
+- `env_cfgs.py`: `foot_clearance` −1.0 → **−3.0**, `foot_slip` −0.25 → **−1.0**. Nada más.
+  Backup en `~/unitree_rl_mjlab/.../env_cfgs.py.bak_pre_levante_pie`.
 
 ---
 

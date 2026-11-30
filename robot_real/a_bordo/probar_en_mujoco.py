@@ -24,7 +24,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 
 from chaskibot import CONFIG, MAPA, POLITICA, Controlador  # noqa: E402
-from imu_bmi088 import FiltroGravedad, matriz_ejes  # noqa: E402
+from imu_bmi088 import FiltroGravedad, matriz_ejes, matriz_montaje  # noqa: E402
 from politica import CENTRO, PASO_RAD, Articulaciones, Politica  # noqa: E402
 
 XMLS = Path.home() / "unitree_rl_mjlab/src/assets/robots/bipedo/xmls"
@@ -46,7 +46,7 @@ class Estado:
 
 
 class Sim:
-    def __init__(self, art: Articulaciones, home, ejes):
+    def __init__(self, art: Articulaciones, home, ejes, montaje=None, corregir=False):
         self.m = mujoco.MjModel.from_xml_path(str(XMLS / "scene_bipedo.xml"))
         self.m.opt.timestep = DT
         self.d = mujoco.MjData(self.m)
@@ -57,6 +57,10 @@ class Sim:
         self.gyro = self.m.sensor("imu_ang_vel").adr[0]
         self.acc = self.m.sensor("imu_lin_acc").adr[0]
         self.M = matriz_ejes(ejes)
+        # Chip torcido: lee como si el torso estuviera inclinado (g_nivelado = montaje).
+        R = matriz_montaje(montaje) if montaje is not None else np.eye(3)
+        self.M_chip = R @ self.M  # v_sensor = M_chip^T @ v_modelo
+        self.M_lee = self.M_chip if corregir else self.M  # lo que usa el programa a bordo
         self.filtro = FiltroGravedad()
         self.torque_on = False
         self.obj = home.copy()
@@ -95,9 +99,9 @@ class Sim:
                 self.d.qfrc_applied[self.va] = par_servo(objetivo, self.d.qpos[self.qa], self.d.qvel[self.va])
             mujoco.mj_step(self.m, self.d)
             # El sensor esta girado: lo que mide es M^T (vector del modelo); la IMU lo deshace con M
-            g_s = self.M.T @ self.d.sensordata[self.gyro:self.gyro + 3]
-            a_s = self.M.T @ self.d.sensordata[self.acc:self.acc + 3]
-            g_m, a_m = self.M @ g_s, self.M @ a_s
+            g_s = self.M_chip.T @ self.d.sensordata[self.gyro:self.gyro + 3]
+            a_s = self.M_chip.T @ self.d.sensordata[self.acc:self.acc + 3]
+            g_m, a_m = self.M_lee @ g_s, self.M_lee @ a_s
             self.filtro.actualizar(g_m, a_m, DT)
             self._gyro_modelo = g_m
 
@@ -109,6 +113,8 @@ def main():
     ap.add_argument("onnx", nargs="?", default=str(POLITICA))
     ap.add_argument("--ejes", default='{"x": "-y", "y": "+x", "z": "+z"}', help="orientacion de prueba del sensor")
     ap.add_argument("--ver", action="store_true")
+    ap.add_argument("--montaje", help="gravedad con el torso nivelado, p. ej. '-0.0021,-0.02,-0.9998': simula el chip torcido")
+    ap.add_argument("--corregir", action="store_true", help="aplicar la correccion de montaje (como imu_gravedad_nivelada)")
     a = ap.parse_args()
     cfg = json.loads(CONFIG.read_text())
     cfg["imu_calibrada"] = True
@@ -121,7 +127,8 @@ def main():
     if a.ver:
         pruebas = [("adelante 0.25", (0.25 / 0.35, 0, 0))]
     for nombre, palancas in pruebas:
-        sim = Sim(art, pol.home, json.loads(a.ejes))
+        mont = [float(x) for x in a.montaje.split(",")] if a.montaje else None
+        sim = Sim(art, pol.home, json.loads(a.ejes), mont, a.corregir)
         ctrl = Controlador(sim, sim, pol, art, cfg)
         ctrl.factor = 1.0
         visor = mujoco.viewer.launch_passive(sim.m, sim.d) if a.ver else None

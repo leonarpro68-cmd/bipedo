@@ -155,6 +155,20 @@ def bipedo_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
   cfg.rewards["foot_clearance"].weight = -3.0
   cfg.rewards["foot_slip"].weight = -1.0
   cfg.rewards["foot_slip"].params["asset_cfg"].site_names = FOOT_SITES
+  # 2026-11-30 (aprobado por Leo): -3 en foot_clearance no subio el pie (esa recompensa se
+  # esquiva moviendo el pie mas lento). Esta mide la altura MAXIMA de cada paso al aterrizar.
+  from src.tasks.velocity.mdp import feet_swing_height
+  cfg.rewards["foot_swing_height"] = RewardTermCfg(
+    func=feet_swing_height,
+    weight=-5.0,  # -1.0 se estanco en ~13 mm (corrida 19-48-10)
+    params={
+      "sensor_name": "feet_ground_contact",
+      "target_height": 0.035,
+      "command_name": "twist",
+      "command_threshold": 0.1,
+      "asset_cfg": SceneEntityCfg("robot", site_names=FOOT_SITES),
+    },
+  )
   cfg.rewards["foot_gait"].params["period"] = GAIT_PERIOD
   cfg.rewards["self_collisions"] = RewardTermCfg(
     func=mdp.self_collision_cost,

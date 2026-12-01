@@ -1,7 +1,82 @@
 # Estado del bípedo — para continuar
 
-**Última actualización:** 2026-11-30 (primera prueba en el suelo; ver sección 00000)
+**Última actualización:** 2026-11-30 noche (ya levanta el pie; gira por retraso de servos; ver sección 000000)
 **Máquina:** Ubuntu 24.04.4 · RTX 4060 Laptop (8 GiB) · driver 595.71.05 / CUDA 13.2
+
+---
+
+## 000000. ACTUALIZACIÓN 2026-11-30 (noche): ya levanta el pie — ahora se tuerce por el retraso de los servos
+
+**Dónde quedamos:** la política nueva levanta el pie en el robot real, pero el torso gira
+(yaw ~1.2 rad/s caminando) y se tambalea. Causa encontrada: **los servos reales responden más
+lento que el modelo de la simulación**. **Siguiente paso (2026-12-01):** decidir con Leo y lanzar
+el reentreno con retraso aleatorio en los servos (ver "Próximo paso").
+
+### Reentrenos para levantar el pie (aprobados por Leo)
+| Corrida | Cambio | Resultado |
+|---|---|---|
+| 18-34-32 | `foot_clearance` −3, `foot_slip` −1 | parada ~2350 it.: no subió el pie (esa recompensa se esquiva moviendo el pie lento) |
+| 19-48-10 | + `foot_swing_height` −1 (altura máxima de cada paso, objetivo 35 mm) | parada ~1200 it.: se estancó en ~13 mm |
+| **20-21-01** | `foot_swing_height` **−5** | **6000 it., 0 caídas. Es la que está en la Pi.** |
+
+- `env_cfgs.py` actual (sin commit; copia sincronizada en `repo/mjlab/...`): `foot_clearance` −3,
+  `foot_slip` −1, `foot_swing_height` −5. Backup: `env_cfgs.py.bak_pre_levante_pie`.
+- Candidatas en `politica/candidatas/` (sin commit): `policy_swing1_model1200`,
+  `policy_swing5_model1500`, **`policy_swing5_model6000`** (elegida).
+- model_6000 medida en MuJoCo con el controlador de a bordo (`pruebas_sim/levante.py`):
+
+  | Velocidad | Levante izq/der | Sigue la velocidad | yaw rms |
+  |---|---|---|---|
+  | 0.12 m/s | 17.8 / 17.2 mm | 88 % | 0.05 |
+  | 0.20 m/s | 19.5 / 17.2 mm | 92 % | 0.09 |
+  | 0.35 m/s | 23.4 / 19.1 mm | 91 % | 0.20 |
+
+  (La del 29 levantaba 6-8 mm a 0.12 m/s.) `medir_rangos.py`: 0 % fuera de topes; la más justa
+  es la cadera izquierda roll (+0.126 de un tope de +0.141).
+- En la Pi: `~/chaskibot/politica/policy.onnx` = model_6000 (md5 8e2b40…).
+  La del 29 quedó en `~/chaskibot/politica/policy_20261129_backup.onnx` (para volver: copiarla
+  encima de `policy.onnx`).
+
+### Pruebas en el suelo con la nueva (registros `marcha_20261130_230609`, `_232112`; video
+`~/bipedo/WhatsApp Video 2026-11-30 at 11.08.58 PM.mp4`)
+- **Levanta el pie** claramente (rodilla doblada, pie en el aire). Las 12 articulaciones cumplen
+  92-105 % de la amplitud pedida (la pierna que ayer se quedaba corta ahora llega).
+- **Gira sobre sí mismo**: yaw 1.17-1.23 rad/s rms caminando adelante, 0.6-0.8 con comando 0
+  (en sim 0.05). Se tambalea hasta 28-42° y da pasos de recuperación aunque el comando sea 0.
+  En el video da casi media vuelta en ~10 s. En madera los cables colgaban entre las piernas.
+- Programa sin fallos: 0 atrasos, ciclo ≤ 5.4 ms, 12 V estable. La temperatura volvió a marcar
+  70 °C una vez (falla de lectura conocida, sin arreglar).
+
+### Diagnóstico del giro (MuJoCo, scripts en `robot_real/a_bordo/pruebas_sim/`)
+- **Fricción del pie: NO es la causa** (`giro.py`). De 0.9 a 0.2 el yaw en sim queda en 0.05-0.08.
+- **Signo del gyro z: NO es la causa** (`giro2.py`, invertido → 0.09 rad/s).
+- **Retraso de los servos: SÍ** (`giro2.py`). Retraso extra en las órdenes → yaw rms:
+  5 ms 0.05 · 20 ms 0.17 · **40 ms 0.98 (como el real)** · 60 ms se cae.
+- Medido en los registros reales (correlación cruzada objetivo → posición medida, tramo de 15 s
+  más activo; `retraso_sim.py` hace lo mismo en sim):
+  - sim (modelo actual): 55-70 ms
+  - **IDs 1-6: 90-155 ms** (30-90 ms más lentos que el modelo)
+  - **IDs 7-12: 170-330 ms** (100-260 ms más lentos), y además los siguen peor: rodilla,
+    tobillo y cadera roll de esa pierna (pierna derecha según `mapa_articulaciones.json`).
+  - Igual en las pruebas de ayer y de hoy. **No es el P**: los 12 tienen P_Coefficient = 32.
+    Sospechas para la pierna de los IDs 7-12: carga, roce mecánico o alimentación.
+
+### Próximo paso (pendiente de aprobación de Leo)
+1. **Recomendado:** reentrenar con **retraso aleatorio de 0-80 ms** en las órdenes a los servos
+   (evento de aleatorización en `env_cfgs.py`; no toca la física del modelo). ~2.5 h. Luego medir
+   con `pruebas_sim/giro2.py` (debe aguantar 40-60 ms sin girar) y `levante.py`.
+2. Alternativa más larga: volver a identificar el modelo del servo con carga
+   (`servo_sts3215_12v.json`) para que la sim sea tan lenta como el real.
+3. Leo: revisar a mano la pierna de los IDs 7-12 (roces, tornillos, cables de alimentación);
+   asegurar el cable USB de la placa; probar en goma/EVA con los cables subidos y el arnés flojo.
+4. Commit pendiente (cuando Leo lo pida): `env_cfgs.py` con `foot_swing_height`,
+   `politica/candidatas/`, `robot_real/a_bordo/pruebas_sim/` y este ESTADO.md.
+
+### Cómo se lanza todo (recordatorio)
+- Programa del robot por ssh: `ssh pituca 'cd ~/chaskibot/robot_real/a_bordo && ../../venv/bin/python -u chaskibot.py'`
+  (mando: X pose, R1 caminar, Triángulo pose, O paro, PS salir; registros en `registros/`).
+- Pruebas en sim: desde `robot_real/a_bordo`, con `~/miniconda3/envs/unitree_rl_mjlab/bin/python pruebas_sim/<script>.py <policy.onnx>`
+  (`retraso_sim.py` necesita además la carpeta de `giro2.py` como 2.º argumento).
 
 ---
 
